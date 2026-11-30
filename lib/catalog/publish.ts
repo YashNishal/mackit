@@ -1,7 +1,7 @@
 import { del, list, put } from "@vercel/blob";
 import { buildCatalog, serializeCatalog } from "@/lib/catalog/build";
 import { CATALOG_PACKAGES_PREFIX } from "@/lib/catalog/paths";
-import type { CatalogMeta } from "@/lib/catalog/types";
+import type { CatalogMeta, PackageId } from "@/lib/catalog/types";
 
 const IMMUTABLE_MAX_AGE_SECONDS = 31_536_000;
 // meta.json and featured.json are only read by the server during revalidation.
@@ -13,7 +13,10 @@ const PACKAGE_VERSIONS_TO_KEEP = 2;
  * Builds the catalog from Homebrew and uploads it to Vercel Blob. Credentials
  * come from the connected store (OIDC + BLOB_STORE_ID, or BLOB_READ_WRITE_TOKEN).
  */
-export async function publishCatalog(): Promise<CatalogMeta> {
+export async function publishCatalog(): Promise<{
+  meta: CatalogMeta;
+  skippedCurated: PackageId[];
+}> {
   // buildCatalog validates the Homebrew data and throws before anything is
   // uploaded, so a bad fetch leaves the last good catalog in place.
   const built = await buildCatalog();
@@ -32,7 +35,7 @@ export async function publishCatalog(): Promise<CatalogMeta> {
   }
 
   await pruneOldPackageFiles(meta.packagesFile);
-  return meta;
+  return { meta, skippedCurated: built.skippedCurated };
 }
 
 async function pruneOldPackageFiles(current: string) {
