@@ -60,7 +60,6 @@ import {
   SiAlfred,
   SiAnki,
   SiAnytype,
-  SiArc,
   SiAudacity,
   SiBattledotnet,
   SiBitwarden,
@@ -154,7 +153,6 @@ const ICONS_BY_TOKEN: Record<string, PackageGlyph> = {
   firefox: SiFirefoxbrowser,
   "brave-browser": SiBrave,
   "microsoft-edge": EdgeIcon,
-  arc: SiArc,
   zen: SiZenbrowser,
   orion: Telescope,
   "safari-technology-preview": SafariIcon,
@@ -314,7 +312,6 @@ const ICONS_BY_TOKEN: Record<string, PackageGlyph> = {
 // so they follow the theme. All marks are trademarks of their owners.
 const LOGO_IDS = new Set<string>([
   "cask:1password",
-  "cask:arc",
   "cask:audacity",
   "cask:bitwarden",
   "cask:blender",

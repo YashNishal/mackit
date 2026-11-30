@@ -19,16 +19,20 @@ export async function GET(request: NextRequest) {
 
   const startedAt = Date.now();
   try {
-    const meta = await publishCatalog();
+    const { meta, skippedCurated } = await publishCatalog();
     revalidateTag("catalog", "max");
 
     console.log(
-      `[catalog] Published ${meta.packageCount} packages to ${meta.packagesFile} in ${Date.now() - startedAt}ms`,
+      `[catalog] Published ${meta.packageCount} packages to ${meta.packagesFile} in ${Date.now() - startedAt}ms` +
+        (skippedCurated.length > 0
+          ? `; skipped ${skippedCurated.length} curated: ${skippedCurated.join(", ")}`
+          : ""),
     );
     return Response.json({
       generatedAt: meta.generatedAt,
       packageCount: meta.packageCount,
       packagesFile: meta.packagesFile,
+      skippedCurated,
     });
   } catch (error) {
     // The previous catalog stays live; the next scheduled run retries.

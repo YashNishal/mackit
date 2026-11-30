@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { curatedIds } from "@/data/categories";
+import { BUNDLES, CATEGORIES, curatedIds } from "@/data/categories";
+import { packageId } from "@/lib/catalog/ids";
 import { indexById, toCompactCatalog } from "@/lib/catalog/compact";
 import {
   CATALOG_FEATURED_PUBLIC_PATH,
@@ -12,7 +13,12 @@ import {
   assertFormulaArray,
   parseAnalyticsCounts,
 } from "@/lib/catalog/schema";
-import { CATALOG_VERSION, type CatalogFile, type CatalogMeta } from "@/lib/catalog/types";
+import {
+  CATALOG_VERSION,
+  type CatalogFile,
+  type CatalogMeta,
+  type PackageId,
+} from "@/lib/catalog/types";
 
 const FORMULA_URL = "https://formulae.brew.sh/api/formula.json";
 const CASK_URL = "https://formulae.brew.sh/api/cask.json";
@@ -20,6 +26,8 @@ const FORMULA_ANALYTICS_URL =
   "https://formulae.brew.sh/api/analytics/install/365d.json";
 const CASK_ANALYTICS_URL =
   "https://formulae.brew.sh/api/analytics/cask-install/365d.json";
+
+const MAX_MISSING_CURATED_RATIO = 0.25;
 
 async function fetchJson(url: string): Promise<unknown> {
   const response = await fetch(url, {
@@ -45,6 +53,8 @@ async function fetchAnalytics(url: string): Promise<Map<string, number>> {
 export async function buildCatalog(): Promise<{
   catalog: CatalogFile;
   meta: Omit<CatalogMeta, "packagesFile">;
+  /** Curated ids absent from Homebrew, left out of this build. */
+  skippedCurated: PackageId[];
 }> {
   const [formulaJson, caskJson, formulaAnalytics, caskAnalytics] =
     await Promise.all([
@@ -82,11 +92,36 @@ export async function buildCatalog(): Promise<{
     packages: sortPackages(packages),
   };
 
+  // A curated app can drop out when Homebrew deprecates, disables, or renames
+  // it. The UI skips missing ids, so publish without it rather than leaving
+  // the whole catalog stale. A large share missing, or a whole category or
+  // bundle emptied, points at a bad upstream payload, so those still abort
+  // before any upload.
   const byId = indexById(catalog.packages);
-  const missing = curatedIds().filter((id) => !byId.has(id));
-  if (missing.length > 0) {
+  const curated = curatedIds();
+  const skippedCurated = curated.filter((id) => !byId.has(id));
+  if (skippedCurated.length > curated.length * MAX_MISSING_CURATED_RATIO) {
     throw new Error(
-      `Curated packages missing from Homebrew catalog: ${missing.join(", ")}`,
+      `${skippedCurated.length} of ${curated.length} curated packages missing from Homebrew catalog: ${skippedCurated.join(", ")}`,
+    );
+  }
+
+  const emptiedGroups = [...CATEGORIES, ...BUNDLES]
+    .filter((group) =>
+      group.apps.every((app) => !byId.has(packageId(app.kind, app.token))),
+    )
+    .map((group) => group.id);
+  if (emptiedGroups.length > 0) {
+    throw new Error(
+      `Curated groups with no packages left in Homebrew catalog: ${emptiedGroups.join(", ")} (missing: ${skippedCurated.join(", ")})`,
+    );
+  }
+
+  if (skippedCurated.length > 0) {
+    // Error level so it shows under Vercel's error filter even though the
+    // publish succeeds. Remove or replace these ids in data/categories.ts.
+    console.error(
+      `[catalog] Skipping curated packages missing from Homebrew catalog (deprecated, disabled, or renamed?): ${skippedCurated.join(", ")}`,
     );
   }
 
@@ -106,7 +141,7 @@ export async function buildCatalog(): Promise<{
     },
   };
 
-  return { catalog, meta };
+  return { catalog, meta, skippedCurated };
 }
 
 export interface CatalogOutputFile {

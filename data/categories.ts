@@ -126,7 +126,6 @@ export const CATEGORIES: CategoryDefinition[] = [
       { kind: "cask", token: "firefox" },
       { kind: "cask", token: "brave-browser" },
       { kind: "cask", token: "microsoft-edge" },
-      { kind: "cask", token: "arc" },
       { kind: "cask", token: "zen" },
       { kind: "cask", token: "opera" },
       { kind: "cask", token: "vivaldi" },
