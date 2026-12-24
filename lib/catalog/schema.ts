@@ -19,17 +19,13 @@ export interface HomebrewCaskRecord {
   token: string;
   full_token?: string;
   tap?: string;
+  old_tokens?: string[];
   name?: string | string[];
   desc?: string | null;
   homepage?: string | null;
   version?: string | null;
   deprecated?: boolean | string | null;
   disabled?: boolean | string | null;
-}
-
-export interface HomebrewAnalyticsFile {
-  items?: Record<string, { count?: string | number }>;
-  formulae?: Record<string, { count?: string | number }>;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -80,18 +76,17 @@ export function assertCaskArray(value: unknown): HomebrewCaskRecord[] {
 
 export function parseAnalyticsCounts(value: unknown): Map<string, number> {
   const counts = new Map<string, number>();
-  if (!isRecord(value)) {
+  if (!isRecord(value) || !Array.isArray(value.items)) {
     return counts;
   }
 
-  const items = isRecord(value.items)
-    ? value.items
-    : isRecord(value.formulae)
-      ? value.formulae
-      : value;
-
-  for (const [key, entry] of Object.entries(items)) {
+  for (const entry of value.items) {
     if (!isRecord(entry)) {
+      continue;
+    }
+
+    const token = asString(entry.cask) ?? asString(entry.formula);
+    if (!token) {
       continue;
     }
 
@@ -104,7 +99,7 @@ export function parseAnalyticsCounts(value: unknown): Map<string, number> {
           : Number.NaN;
 
     if (Number.isFinite(parsed)) {
-      counts.set(key, parsed);
+      counts.set(token, parsed);
     }
   }
 
@@ -120,19 +115,13 @@ export function truncateDescription(value: string | null | undefined): string {
   return `${trimmed.slice(0, MAX_DESCRIPTION_LENGTH - 1).trimEnd()}…`;
 }
 
+/** Every name Homebrew lists; the first is the display name. */
+export function caskNames(cask: HomebrewCaskRecord): string[] {
+  return typeof cask.name === "string" ? [cask.name] : (cask.name ?? []);
+}
+
 export function displayNameFromCask(cask: HomebrewCaskRecord): string {
-  if (typeof cask.name === "string" && cask.name.trim()) {
-    return cask.name.trim();
-  }
-
-  if (Array.isArray(cask.name)) {
-    const first = cask.name.find((item) => item.trim());
-    if (first) {
-      return first.trim();
-    }
-  }
-
-  return cask.token;
+  return caskNames(cask).find((item) => item.trim())?.trim() ?? cask.token;
 }
 
 export function isOfficialCoreFormula(formula: HomebrewFormulaRecord): boolean {

@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, ViewTransition } from "react";
 import { MacKitApp } from "@/components/mackit/mackit-app";
 import { useMode } from "@/components/mode-provider";
 import type { ResolvedBundle, ResolvedCategory } from "@/data/categories";
@@ -45,7 +45,12 @@ export function CatalogShell(props: CatalogShellProps) {
   const mounted = useSyncExternalStore(subscribe, clientTrue, serverFalse);
 
   if (!mounted || mode === "modern") {
-    return <MacKitApp {...props} />;
+    // "Help me choose" opens over this page, so it holds still underneath.
+    return (
+      <ViewTransition exit={{ "to-setup": "setup-under", default: "none" }} default="none">
+        <MacKitApp {...props} />
+      </ViewTransition>
+    );
   }
 
   return <RetroAppLoader {...props} />;

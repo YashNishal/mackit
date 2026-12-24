@@ -44,7 +44,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/install/v1/:path*",
+        source: "/install/:version/:path*",
         headers: [
           {
             key: "Cache-Control",

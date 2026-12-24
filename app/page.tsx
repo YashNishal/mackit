@@ -22,7 +22,7 @@ export default async function HomePage() {
   const featured = resolveCategories(indexById(catalog.packages));
   const bundles = resolveBundles(indexById(catalog.packages));
   const runnerSource = await readFile(
-    path.join(process.cwd(), "public/install/v1/mackit-install.sh"),
+    path.join(process.cwd(), "public/install/v2/mackit-install.sh"),
     "utf8",
   );
 

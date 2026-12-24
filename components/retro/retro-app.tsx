@@ -12,16 +12,10 @@ import { SearchBox } from "@/components/retro/search-box";
 import { SiteFooter } from "@/components/retro/site-footer";
 import { SiteHeader } from "@/components/retro/site-header";
 import type { ResolvedBundle, ResolvedCategory } from "@/data/categories";
-import {
-  CART_QUERY_PARAM,
-  CART_STORAGE_KEY,
-  cartSharePath,
-  decodeCartIds,
-  encodeCartIds,
-  uniqueSortedIds,
-} from "@/lib/cart/codec";
-import { fromCompactCatalog } from "@/lib/catalog/compact";
-import type { CatalogPackage, CompactCatalog, PackageId } from "@/lib/catalog/types";
+import { useCart } from "@/components/use-cart";
+import { CART_QUERY_PARAM, decodeCartIds } from "@/lib/cart/codec";
+import { addToCart, cartStore } from "@/lib/cart/store";
+import type { CatalogPackage, PackageId } from "@/lib/catalog/types";
 import { MAX_CART_SIZE } from "@/lib/catalog/types";
 import type { InstallerMeta } from "@/lib/installer/command";
 import {
@@ -46,162 +40,47 @@ export function RetroApp({
   installer: InstallerMeta;
   runnerSource: string;
 }) {
-  const [packages, setPackages] = useState<CatalogPackage[]>([]);
-  const [catalogError, setCatalogError] = useState<string | null>(null);
-  const [ids, setIds] = useState<PackageId[]>([]);
-  const [unavailable, setUnavailable] = useState<PackageId[]>([]);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [mobileCartOpen, setMobileCartOpen] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
-  const [detailsPkg, setDetailsPkg] = useState<CatalogPackage | null>(null);
-
   const undoRef = useRef<PackageId[][]>([]);
-  const idsRef = useRef<PackageId[]>([]);
   const packagesRef = useRef<CatalogPackage[]>([]);
 
-  useEffect(() => {
-    idsRef.current = ids;
-  }, [ids]);
-
-  useEffect(() => {
-    packagesRef.current = packages;
-  }, [packages]);
-
-  const pushHistory = useCallback(() => {
-    undoRef.current.push(idsRef.current);
+  const pushHistory = useCallback((previous: PackageId[]) => {
+    undoRef.current.push(previous);
     if (undoRef.current.length > 50) {
       undoRef.current.shift();
     }
   }, []);
 
-  const byId = useMemo(
-    () => new Map(packages.map((pkg) => [pkg.id, pkg])),
-    [packages],
-  );
-  const selectedIds = useMemo(() => new Set(ids), [ids]);
-  const items = useMemo(
-    () => ids.map((id) => byId.get(id)).filter((pkg): pkg is CatalogPackage => Boolean(pkg)),
-    [byId, ids],
-  );
+  const groups = useMemo(() => [...featured, ...bundles], [featured, bundles]);
+  const {
+    ids,
+    selectedIds,
+    items,
+    packages,
+    catalogError,
+    retry,
+    unavailable,
+    toggle,
+    addAll,
+    replace,
+    share,
+  } = useCart({ groups, catalogUrl, onBeforeChange: pushHistory });
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [mobileCartOpen, setMobileCartOpen] = useState(false);
+  const [detailsPkg, setDetailsPkg] = useState<CatalogPackage | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const response = await fetch(catalogUrl);
-        if (!response.ok) {
-          throw new Error("Catalog request failed.");
-        }
-        const compact = (await response.json()) as CompactCatalog;
-        const catalog = fromCompactCatalog(compact);
-        if (cancelled) {
-          return;
-        }
-        setPackages(catalog.packages);
-
-        const params = new URLSearchParams(window.location.search);
-        const fromUrl = decodeCartIds(params.get(CART_QUERY_PARAM)).ids;
-        const stored = window.localStorage.getItem(CART_STORAGE_KEY);
-        const fromStorage = stored ? decodeCartIds(stored).ids : [];
-        const preferred = fromUrl.length > 0 ? fromUrl : fromStorage;
-        const found: PackageId[] = [];
-        const missing: PackageId[] = [];
-        for (const id of preferred) {
-          if (catalog.packages.some((pkg) => pkg.id === id)) {
-            found.push(id);
-          } else {
-            missing.push(id);
-          }
-        }
-        setIds(uniqueSortedIds(found));
-        setUnavailable(missing);
-      } catch {
-        if (!cancelled) {
-                setCatalogError("The app list could not be loaded. Check your connection and retry.");
-        }
-      } finally {
-        if (!cancelled) {
-          setHydrated(true);
-        }
-      }
-    }
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [catalogUrl]);
-
-  useEffect(() => {
-    if (!hydrated) {
-      return;
-    }
-    window.localStorage.setItem(CART_STORAGE_KEY, encodeCartIds(ids));
-  }, [hydrated, ids]);
-
-  const toggle = useCallback((pkg: CatalogPackage) => {
-    const current = idsRef.current;
-    if (current.includes(pkg.id)) {
-      pushHistory();
-      setIds(current.filter((id) => id !== pkg.id));
-      return;
-    }
-    if (current.length >= MAX_CART_SIZE) {
-      toast.error(`The cart holds at most ${MAX_CART_SIZE} packages.`);
-      return;
-    }
-    pushHistory();
-    setIds(uniqueSortedIds([...current, pkg.id]));
-  }, [pushHistory]);
+    packagesRef.current = packages;
+  }, [packages]);
 
   const showDetails = useCallback((pkg: CatalogPackage) => {
     setDetailsPkg(pkg);
   }, []);
 
-  const addBundle = useCallback((bundlesToAdd: CatalogPackage[]) => {
-    if (bundlesToAdd.length === 0) {
-      return;
-    }
-    const current = idsRef.current;
-    if (current.length >= MAX_CART_SIZE) {
-      toast.error(`The cart holds at most ${MAX_CART_SIZE} packages.`);
-      return;
-    }
-    const next = new Set(current);
-    let added = 0;
-    for (const pkg of bundlesToAdd) {
-      if (next.size >= MAX_CART_SIZE) {
-        break;
-      }
-      if (!next.has(pkg.id)) {
-        next.add(pkg.id);
-        added += 1;
-      }
-    }
-    if (added === 0) {
-      return;
-    }
-    pushHistory();
-    const remaining = bundlesToAdd.length - added;
-    if (remaining > 0) {
-      toast.warning(
-        `Added ${added} apps. The cart holds at most ${MAX_CART_SIZE} packages.`,
-      );
-    } else {
-      toast.success(
-        added === 1 ? "Added 1 app." : `Added ${added} apps.`,
-      );
-    }
-    setIds(uniqueSortedIds([...next]));
-  }, [pushHistory]);
-
   const clearCart = useCallback(() => {
-    if (idsRef.current.length === 0) {
-      return;
+    if (cartStore.get().length > 0) {
+      replace([]);
     }
-    pushHistory();
-    setIds([]);
-  }, [pushHistory]);
+  }, [replace]);
 
   const doUndo = useCallback(() => {
     const previous = undoRef.current.pop();
@@ -209,7 +88,7 @@ export function RetroApp({
       toast.error("Nothing to undo.");
       return;
     }
-    setIds(previous);
+    cartStore.set(previous);
     toast.success("Undid last change.");
   }, []);
 
@@ -222,7 +101,7 @@ export function RetroApp({
   }, []);
 
   const doInstall = useCallback(() => {
-    if (idsRef.current.length === 0) {
+    if (cartStore.get().length === 0) {
       toast.error("Add apps to the cart first.");
       return;
     }
@@ -250,48 +129,29 @@ export function RetroApp({
     }
     const parsed = decodeCartIds(candidate).ids;
     const known = new Set(packagesRef.current.map((pkg) => pkg.id));
-    const fresh = uniqueSortedIds(parsed.filter((id) => known.has(id)));
+    const fresh = parsed.filter((id) => known.has(id));
     if (fresh.length === 0) {
       toast.error("No matching apps found in that link.");
       return;
     }
-    const current = new Set(idsRef.current);
-    const merged = uniqueSortedIds([...current, ...fresh]);
-    if (merged.length === current.size) {
+    const next = addToCart(cartStore.get(), fresh);
+    if (next.added === 0 && next.leftOut === 0) {
       toast.success("Those apps are already in the cart.");
       return;
     }
-    pushHistory();
-    const capped = merged.slice(0, MAX_CART_SIZE);
-    const addedCount = capped.filter((id) => !current.has(id)).length;
-    setIds(capped);
-    if (merged.length > MAX_CART_SIZE) {
+    if (next.added > 0) {
+      replace(next.ids);
+    }
+    if (next.leftOut > 0) {
       toast.warning(
-        `Added ${addedCount} apps. The cart holds at most ${MAX_CART_SIZE} packages.`,
+        `Added ${next.added} apps. The cart holds at most ${MAX_CART_SIZE} packages.`,
       );
     } else {
       toast.success(
-        addedCount === 1 ? "Added 1 app from link." : `Added ${addedCount} apps from link.`,
+        next.added === 1 ? "Added 1 app from link." : `Added ${next.added} apps from link.`,
       );
     }
-  }, [pushHistory]);
-
-  const share = useCallback(async () => {
-    const path = cartSharePath(ids);
-    const url = `${window.location.origin}${path}`;
-    if (url.length > 1800) {
-      toast.error("This cart is too large to share as a URL. Remove a few apps first.");
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      window.history.replaceState(null, "", path);
-      toast.success("Share link copied. Nothing was uploaded.");
-    } catch {
-      window.history.replaceState(null, "", path);
-      toast.error("Clipboard is blocked. The address bar now contains the share link.");
-    }
-  }, [ids]);
+  }, [replace]);
 
   const runMenuAction = useCallback((action: MenuAction) => {
     switch (action) {
@@ -360,14 +220,14 @@ export function RetroApp({
   }, [runMenuAction]);
 
   useEffect(() => {
-    if (!hydrated || packages.length === 0) {
+    if (packages.length === 0) {
       return;
     }
     const pending = takePendingAction();
     if (pending) {
-      runMenuAction(pending);
+      queueMicrotask(() => runMenuAction(pending));
     }
-  }, [hydrated, packages.length, runMenuAction]);
+  }, [packages.length, runMenuAction]);
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -395,7 +255,10 @@ export function RetroApp({
             </p>
             {catalogError ? (
               <p className="mt-3 border-2 border-foreground bg-background px-3 py-2 text-[13px] font-bold">
-                {catalogError}
+                {catalogError}{" "}
+                <button type="button" onClick={retry} className="underline underline-offset-4">
+                  Try again
+                </button>
               </p>
             ) : null}
             {unavailable.length > 0 ? (
@@ -431,7 +294,7 @@ export function RetroApp({
           <BundleSection
             bundles={bundles}
             selectedIds={selectedIds}
-            onAddBundle={addBundle}
+            onAddBundle={addAll}
             onToggle={toggle}
             onDetails={showDetails}
           />

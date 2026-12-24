@@ -250,7 +250,8 @@ const ICONS_BY_TOKEN: Record<string, PackageGlyph> = {
   malwarebytes: SiMalwarebytes,
   // Development
   "visual-studio-code": TbBrandVscode,
-  cursor: SiCursor,
+  // Homebrew renamed the "cursor" cask.
+  "grok-build-app": SiCursor,
   zed: SiZedindustries,
   "sublime-text": SiSublimetext,
   iterm2: SiIterm2,

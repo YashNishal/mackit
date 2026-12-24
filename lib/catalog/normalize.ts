@@ -1,6 +1,7 @@
 import { applyExtraAliases } from "@/data/categories";
 import { packageId } from "@/lib/catalog/ids";
 import {
+  caskNames,
   displayNameFromCask,
   formulaVersion,
   isOfficialCask,
@@ -33,6 +34,7 @@ export function normalizeFormula(
       ...(formula.aliases ?? []),
       ...(formula.oldnames ?? []),
     ]),
+    oldTokens: formula.oldnames ?? [],
   };
 
   return applyExtraAliases(pkg);
@@ -56,7 +58,11 @@ export function normalizeCask(
     homepage: cask.homepage ?? "",
     version: cask.version ?? "",
     popularity,
-    aliases: uniqueAliases(cask.token, name, []),
+    aliases: uniqueAliases(cask.token, name, [
+      ...caskNames(cask),
+      ...(cask.old_tokens ?? []),
+    ]),
+    oldTokens: cask.old_tokens ?? [],
   };
 
   return applyExtraAliases(pkg);

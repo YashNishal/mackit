@@ -57,7 +57,7 @@ export async function loadCatalogMeta(): Promise<CatalogMeta> {
 export async function loadInstallerMetaFromDisk(
   cwd = process.cwd(),
 ): Promise<InstallerMeta> {
-  const filePath = path.join(cwd, "public/install/v1/mackit-install.meta.json");
+  const filePath = path.join(cwd, "public/install/v2/mackit-install.meta.json");
   const raw = await readFile(filePath, "utf8");
   return JSON.parse(raw) as InstallerMeta;
 }

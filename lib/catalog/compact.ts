@@ -21,6 +21,9 @@ export function toCompactPackage(pkg: CatalogPackage): CompactPackage {
   if (pkg.aliases.length > 0) {
     compact.a = pkg.aliases;
   }
+  if (pkg.oldTokens.length > 0) {
+    compact.o = pkg.oldTokens;
+  }
 
   return compact;
 }
@@ -37,6 +40,7 @@ export function fromCompactPackage(pkg: CompactPackage): CatalogPackage {
     version: pkg.v,
     popularity: pkg.p,
     aliases: pkg.a ?? [],
+    oldTokens: pkg.o ?? [],
   };
 }
 

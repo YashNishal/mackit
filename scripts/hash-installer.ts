@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 import type { InstallerMeta } from "@/lib/installer/command";
 import { INSTALLER_PATH } from "@/lib/installer/command";
 
-const SCRIPT_RELATIVE_PATH = "public/install/v1/mackit-install.sh";
-const META_RELATIVE_PATH = "public/install/v1/mackit-install.meta.json";
+const SCRIPT_RELATIVE_PATH = "public/install/v2/mackit-install.sh";
+const META_RELATIVE_PATH = "public/install/v2/mackit-install.meta.json";
 
 export async function hashInstaller(
   cwd = process.cwd(),
@@ -15,7 +15,7 @@ export async function hashInstaller(
   const contents = await readFile(scriptPath);
   const sha256 = createHash("sha256").update(contents).digest("hex");
   const meta: InstallerMeta = {
-    version: "1",
+    version: "2",
     sha256,
     path: INSTALLER_PATH,
   };

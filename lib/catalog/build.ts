@@ -22,8 +22,9 @@ import {
 
 const FORMULA_URL = "https://formulae.brew.sh/api/formula.json";
 const CASK_URL = "https://formulae.brew.sh/api/cask.json";
+// "On request" leaves out formulae that only arrived as a dependency.
 const FORMULA_ANALYTICS_URL =
-  "https://formulae.brew.sh/api/analytics/install/365d.json";
+  "https://formulae.brew.sh/api/analytics/install-on-request/365d.json";
 const CASK_ANALYTICS_URL =
   "https://formulae.brew.sh/api/analytics/cask-install/365d.json";
 
@@ -41,13 +42,14 @@ async function fetchJson(url: string): Promise<unknown> {
   return response.json();
 }
 
+// Search ranking depends on these counts, so a feed that is missing or has
+// changed shape aborts the build and leaves the last good catalog in place.
 async function fetchAnalytics(url: string): Promise<Map<string, number>> {
-  try {
-    return parseAnalyticsCounts(await fetchJson(url));
-  } catch (error) {
-    console.warn(`[catalog] Analytics unavailable from ${url}; popularity set to 0:`, error);
-    return new Map();
+  const counts = parseAnalyticsCounts(await fetchJson(url));
+  if (counts.size === 0) {
+    throw new Error(`No install counts found in ${url}. Did the format change?`);
   }
+  return counts;
 }
 
 export async function buildCatalog(): Promise<{

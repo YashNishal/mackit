@@ -7,6 +7,7 @@
     "build": "bun scripts/hash-installer.ts && next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "bun test ./tests",
     "typecheck": "next typegen && tsc --noEmit",
     "catalog": "bun scripts/build-catalog.ts",
     "catalog:publish": "bun scripts/publish-catalog.ts",

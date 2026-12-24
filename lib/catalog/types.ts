@@ -14,6 +14,8 @@ export interface CatalogPackage {
   version: string;
   popularity: number;
   aliases: string[];
+  /** Tokens this package used before Homebrew renamed it. */
+  oldTokens: string[];
 }
 
 export interface CompactPackage {
@@ -25,6 +27,7 @@ export interface CompactPackage {
   v: string;
   p: number;
   a?: string[];
+  o?: string[];
 }
 
 export interface CompactCatalog {

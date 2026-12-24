@@ -57,6 +57,7 @@ flowchart LR
 
 - Homepage is the product. Header: MacKit mark, How it works, Safety, System/Light/Dark theme control.
 - Hero: “Set up your Mac in one go.” Large search field for any Homebrew app or CLI tool.
+- Guided setup (`/setup`): “Help me choose” on the homepage opens five questions that write the setup as a sentence, then a review and four Terminal steps. It shares the cart with the homepage. Suggestions are limited to apps a question shows, so small utilities are never added unasked. Copy lives in `data/setup.ts`, the flow in `lib/setup/flow.ts`.
 - Featured categories: Browsers, Communication, Development, Design, Productivity, Media, Utilities.
 - Package cards: name, one-line purpose, formula/cask type, Add / Added.
 - The cart is a floating Dock pinned to the bottom on every screen size: picked app icons, share, clear (with undo), and Install. Its first tile jumps to search; five quick clicks enable retro mode.
@@ -111,4 +112,4 @@ flowchart LR
 - Web stack: Next.js 16, React 19, TypeScript, Tailwind v4, Bun. Homebrew is the end-user package backend only.
 - Cart URL query: `k` with comma-separated `f:token` / `c:token` IDs, sorted, max 50 packages.
 - Catalog artifact: `public/catalog/latest.json` plus `public/catalog/meta.json`.
-- Runner: `public/install/v1/mackit-install.sh` with SHA-256 in `public/install/v1/mackit-install.meta.json`.
+- Runner: `public/install/v2/mackit-install.sh` with SHA-256 in `public/install/v2/mackit-install.meta.json`.

@@ -54,6 +54,12 @@
   --tracking-widest: calc(var(--tracking-normal) + 0.1em);
   --color-shadow-color: var(--shadow-color);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-wash: var(--wash);
+  --color-wash-foreground: var(--wash-foreground);
+  --color-wash-muted: var(--wash-muted);
+  --color-wash-line: var(--wash-line);
+  --color-wash-solid: var(--wash-solid);
+  --color-wash-solid-foreground: var(--wash-solid-foreground);
 }
 
 :root {
@@ -113,6 +119,15 @@
   --dock-shadow: 0 18px 40px -12px rgb(20 20 30 / 0.28), 0 2px 8px -2px rgb(20 20 30 / 0.1);
   --terminal: #1c1c1f;
   --terminal-foreground: #e6e6ea;
+  /* Guided setup: the amber side of the screen. */
+  --wash: #f5a524;
+  --wash-foreground: #1c1c1f;
+  --wash-muted: #4a3206;
+  --wash-line: rgb(28 28 31 / 0.28);
+  --wash-solid: #1c1c1f;
+  --wash-solid-foreground: #ffffff;
+  /* The usual focus ring, for controls that move off the wash. */
+  --page-ring: var(--ring);
 }
 
 .dark {
@@ -163,6 +178,12 @@
   --dock-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(0 0 0 / 0.3);
   --terminal: #141416;
   --terminal-foreground: #e6e6ea;
+  --wash: #3a2904;
+  --wash-foreground: #ffe9c2;
+  --wash-muted: #d9b877;
+  --wash-line: rgb(255 233 194 / 0.28);
+  --wash-solid: #ffb547;
+  --wash-solid-foreground: #1c1c1f;
 }
 
 @layer base {
@@ -282,6 +303,68 @@
 .egg-jiggle {
   animation: egg-jiggle 0.35s ease;
   transform-origin: center;
+}
+
+/* Guided setup. The home page button grows into the amber screen, which then
+   narrows to a pane beside the questions, so the steps read as one surface. */
+.setup-header {
+  view-transition-name: setup-header;
+}
+/* Named here so it also fades in over the amber when arriving from another page. */
+.setup-main {
+  view-transition-name: setup-main;
+}
+::view-transition-group(.setup-wash) {
+  animation-duration: 360ms;
+  animation-timing-function: cubic-bezier(0.3, 0.8, 0.25, 1);
+}
+::view-transition-old(.setup-wash),
+::view-transition-new(.setup-wash) {
+  height: 100%;
+  object-fit: fill;
+}
+::view-transition-old(.setup-screen),
+::view-transition-old(.setup-fade) {
+  animation: 110ms ease-out both setup-fade reverse;
+}
+::view-transition-new(.setup-fade) {
+  animation: 240ms ease-out 110ms both setup-fade;
+}
+::view-transition-new(.setup-screen) {
+  animation:
+    240ms ease-out 110ms both setup-fade,
+    320ms cubic-bezier(0.2, 0.8, 0.3, 1) 110ms both setup-rise;
+}
+/* Leaving the home page: it stays put underneath while the amber grows, and the
+   setup text waits until there is amber behind it. */
+::view-transition-old(.setup-under) {
+  animation: 120ms ease-out 240ms both setup-fade reverse;
+}
+::view-transition-new(setup-main):only-child,
+::view-transition-new(setup-header):only-child {
+  animation: 220ms ease-out 240ms both setup-fade;
+}
+::view-transition-old(setup-main):only-child,
+::view-transition-old(setup-header):only-child {
+  animation: 110ms ease-out both setup-fade reverse;
+}
+@keyframes setup-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes setup-rise {
+  from {
+    transform: translateY(14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
 }
 
 /* ================= Retro easter-egg mode =================

@@ -33,7 +33,7 @@ Setup: create a public Blob store and connect it to the Vercel project, add a ra
 
 Checkout copies a command that:
 
-1. Downloads `public/install/v1/mackit-install.sh`
+1. Downloads `public/install/v2/mackit-install.sh`
 2. Verifies its SHA-256
 3. Installs only the selected Homebrew tokens
 
