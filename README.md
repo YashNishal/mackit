@@ -4,7 +4,7 @@ Set up a Mac in one go. Search Homebrew apps, add a cart, and copy one Terminal 
 
 ## Stack
 
-- Next.js 16, React 19, Tailwind v4, shadcn/ui, Bun
+- Next.js 16.5, React 19.3, Tailwind v4, shadcn/ui, Bun 1.5, Node 26
 - Homebrew formulae and casks as the package backend
 
 ## Scripts
